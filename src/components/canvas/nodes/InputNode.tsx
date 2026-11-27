@@ -1,5 +1,4 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge } from '@ds/components/ui/badge';
 import { type NodeProps, type Node } from '@xyflow/react';
 import { Wand2, X } from 'lucide-react';
 import { useSpecStore } from '../../../stores/spec-store';
@@ -140,7 +139,9 @@ function InputNode({ id, type, selected }: NodeProps<InputNodeFlowType>) {
       <NodeHeader onRemove={isDesignBrief ? undefined : onRemove} description={meta.description}>
         <h3 className="text-xs font-semibold text-fg">{meta.title}</h3>
         {!content.trim() && meta.required ? (
-          <Badge shape="pill" tone="warning">needs input</Badge>
+          <span className="ml-auto shrink-0 text-nano uppercase tracking-wide text-fg-muted">
+            Required
+          </span>
         ) : null}
       </NodeHeader>
 
@@ -173,7 +174,7 @@ function InputNode({ id, type, selected }: NodeProps<InputNodeFlowType>) {
                 <span className="text-nano text-fg-muted">Choose an Inputs model in Settings</span>
               )}
               {!generating && hasModel && !designBriefContent.trim() && (
-                <Badge shape="pill" tone="warning">fill design brief first</Badge>
+                <span className="text-nano text-fg-muted">Write a Design Brief first</span>
               )}
               {generating ? (
                 <button

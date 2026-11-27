@@ -7,10 +7,12 @@ import {
   Plus,
   Minus,
   SlidersHorizontal,
+  HelpCircle,
 } from 'lucide-react';
 import { useReactFlow } from '@xyflow/react';
 import { fitViewWithDefaults } from '../../lib/canvas-fit-view';
 import { useCanvasStore } from '../../stores/canvas-store';
+import { toggleCanvasGuideOpen, useCanvasGuideOpen } from './canvas-guide-state';
 
 const GAP_STEP = 40;
 
@@ -21,6 +23,7 @@ export default function CanvasToolbar() {
   const canvasZoom = useCanvasStore((s) => s.viewport.zoom);
   const toggleMiniMap = useCanvasStore((s) => s.toggleMiniMap);
   const setColGap = useCanvasStore((s) => s.setColGap);
+  const showCanvasGuide = useCanvasGuideOpen();
   const canvasZoomLabel = `${Math.round(canvasZoom * 100)}%`;
 
   const [showLayoutPanel, setShowLayoutPanel] = useState(false);
@@ -126,6 +129,12 @@ export default function CanvasToolbar() {
             </div>
           )}
         </div>
+        <ToolButton
+          icon={<HelpCircle size={16} />}
+          label="Toggle canvas guide"
+          onClick={toggleCanvasGuideOpen}
+          active={showCanvasGuide}
+        />
       </div>
     </div>
   );

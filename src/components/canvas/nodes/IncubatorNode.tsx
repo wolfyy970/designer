@@ -2,7 +2,6 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { type NodeProps, type Node } from '@xyflow/react';
 import { ArrowRight, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@ds/components/ui/button';
-import { Badge } from '@ds/components/ui/badge';
 import { useSpecStore } from '../../../stores/spec-store';
 import {
   useIncubatorStore,
@@ -121,11 +120,10 @@ function IncubatorNode({ id, data, selected }: NodeProps<IncubatorNodeFlowType>)
 
   const isReady = hasDesignBrief && !!modelId;
 
-  /** Lowercase copy to match input-node “needs input” pill convention. */
   const readinessBlockReason = !modelId
-    ? 'choose an Incubator model in Settings'
+    ? 'Choose an Incubator model in Settings'
     : !hasDesignBrief
-      ? 'add a design brief first'
+      ? 'Write a Design Brief to generate'
       : undefined;
 
   // Layer 2: inline readiness hint
@@ -238,9 +236,7 @@ function IncubatorNode({ id, data, selected }: NodeProps<IncubatorNodeFlowType>)
             </div>
 
             {hint && (
-              <div className="flex justify-center">
-                <Badge shape="pill" tone="warning">{hint}</Badge>
-              </div>
+              <p className="text-center text-nano text-fg-muted">{hint}</p>
             )}
 
             <div className="flex items-center gap-2">

@@ -2,7 +2,6 @@ import { Hourglass, Loader2 } from 'lucide-react';
 import type { GenerationProgress } from '../../../hooks/hypothesis-generate-flow';
 import { RF_INTERACTIVE } from '../../../constants/canvas';
 import { Button } from '@ds/components/ui/button';
-import { Badge } from '@ds/components/ui/badge';
 
 function smallNumberToWord(n: number): string {
   const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -38,9 +37,7 @@ export function HypothesisGenerateButton({
   return (
     <div className={RF_INTERACTIVE}>
       {hint && (
-        <div className="mb-1.5 flex justify-center">
-          <Badge shape="pill" tone="warning">{hint}</Badge>
-        </div>
+        <p className="mb-1.5 text-center text-nano text-fg-muted">{hint}</p>
       )}
       <Button
         variant="primary"
