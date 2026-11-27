@@ -1,32 +1,29 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { getPromptBody } from '../prompt-resolution.ts';
+import { stripFrontmatter } from '@auto-designer/pi';
+import { getPromptBody, PROMPT_SOURCES } from '../prompt-resolution.ts';
 import {
   INCUBATOR_USER_INPUTS_TEMPLATE,
   DESIGNER_HYPOTHESIS_INPUTS_TEMPLATE,
 } from '../prompt-templates.ts';
-import type { PromptKey } from '../../../src/lib/prompts/defaults.ts';
-
-const PACKAGE_PROMPT_FILES: Partial<Record<PromptKey, string>> = {
-  'hypotheses-generator-system': 'gen-hypotheses.md',
-  'evaluator-design-quality': 'eval-design-quality.md',
-  'evaluator-strategy-fidelity': 'eval-strategy-fidelity.md',
-  'evaluator-implementation': 'eval-implementation.md',
-  'inputs-gen-research-context': 'gen-research.md',
-  'inputs-gen-objectives-metrics': 'gen-objectives.md',
-  'inputs-gen-design-constraints': 'gen-constraints.md',
-  'design-system-extract-system': 'ds-extract.md',
-  'design-system-extract-user-input': 'ds-extract-input.md',
-  'designer-agentic-revision-user': 'revise.md',
-  'designer-agent-instructions': 'design-agent-instructions.md',
-};
+import { PROMPT_KEYS, type PromptKey } from '../../../src/lib/prompts/defaults.ts';
 
 function repoPath(...segments: string[]): string {
   return path.resolve(process.cwd(), ...segments);
 }
 
+const PACKAGE_PROMPT_ENTRIES: [PromptKey, string][] = (
+  Object.entries(PROMPT_SOURCES) as [PromptKey, (typeof PROMPT_SOURCES)[PromptKey]][]
+)
+  .filter((entry): entry is [PromptKey, { kind: 'package'; file: string }] => entry[1].kind === 'package')
+  .map(([key, src]) => [key, src.file]);
+
 describe('getPromptBody', () => {
+  it('maps every canonical PromptKey in PROMPT_KEYS exhaustively', () => {
+    expect(Object.keys(PROMPT_SOURCES).sort()).toEqual([...PROMPT_KEYS].sort());
+  });
+
   it('routes incubator-user-inputs to glue template', async () => {
     const body = await getPromptBody('incubator-user-inputs');
     expect(body).toBe(INCUBATOR_USER_INPUTS_TEMPLATE);
@@ -41,19 +38,17 @@ describe('getPromptBody', () => {
     const body = await getPromptBody('designer-agentic-system');
     const promptPath = repoPath('packages', 'auto-designer-pi', 'prompts', '_designer-system.md');
     const raw = await fs.readFile(promptPath, 'utf8');
-    const afterFrontmatter = raw.replace(/^---[\s\S]*?---\s*/, '');
-    expect(body.trim()).toBe(afterFrontmatter.trim());
+    expect(body.trim()).toBe(stripFrontmatter(raw).trim());
   });
 
-  it.each(Object.entries(PACKAGE_PROMPT_FILES) as [PromptKey, string][])(
-    'routes migrated key %s to package prompt %s',
+  it.each(PACKAGE_PROMPT_ENTRIES)(
+    'routes %s to existing package prompt %s',
     async (key, filename) => {
       const body = await getPromptBody(key);
       expect(body.trim().length).toBeGreaterThan(0);
       const promptPath = repoPath('packages', 'auto-designer-pi', 'prompts', filename);
       const raw = await fs.readFile(promptPath, 'utf8');
-      const afterFrontmatter = raw.replace(/^---[\s\S]*?---\s*/, '');
-      expect(body.trim()).toBe(afterFrontmatter.trim());
+      expect(body.trim()).toBe(stripFrontmatter(raw).trim());
     },
   );
 

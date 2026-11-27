@@ -9,26 +9,32 @@ import {
   DESIGNER_HYPOTHESIS_INPUTS_TEMPLATE,
 } from './prompt-templates.ts';
 
-const GLUE_TEMPLATES: Partial<Record<PromptKey, string>> = {
-  'incubator-user-inputs': INCUBATOR_USER_INPUTS_TEMPLATE,
-  'designer-hypothesis-inputs': DESIGNER_HYPOTHESIS_INPUTS_TEMPLATE,
-};
+export type PromptSource =
+  | { kind: 'system' }
+  | { kind: 'glue'; body: string }
+  | { kind: 'package'; file: string };
 
-/** PromptKey → bundled prompt filename in `@auto-designer/pi/prompts/`. */
-const PACKAGE_PROMPT_FILES: Partial<Record<PromptKey, string>> = {
-  'hypotheses-generator-system': 'gen-hypotheses.md',
-  'evaluator-design-quality': 'eval-design-quality.md',
-  'evaluator-strategy-fidelity': 'eval-strategy-fidelity.md',
-  'evaluator-implementation': 'eval-implementation.md',
-  'inputs-gen-research-context': 'gen-research.md',
-  'inputs-gen-objectives-metrics': 'gen-objectives.md',
-  'inputs-gen-design-constraints': 'gen-constraints.md',
-  'incubator-brainstorm-system': 'gen-brainstorm.md',
-  'incubator-curation-system': 'gen-curation.md',
-  'design-system-extract-system': 'ds-extract.md',
-  'design-system-extract-user-input': 'ds-extract-input.md',
-  'designer-agentic-revision-user': 'revise.md',
-  'designer-agent-instructions': 'design-agent-instructions.md',
+/**
+ * Compile-time exhaustive routing table for every `PromptKey`.
+ * Adding a key to `PromptKey` without mapping it here fails type-checking.
+ */
+export const PROMPT_SOURCES: Readonly<Record<PromptKey, PromptSource>> = {
+  'designer-agentic-system': { kind: 'system' },
+  'incubator-user-inputs': { kind: 'glue', body: INCUBATOR_USER_INPUTS_TEMPLATE },
+  'designer-hypothesis-inputs': { kind: 'glue', body: DESIGNER_HYPOTHESIS_INPUTS_TEMPLATE },
+  'hypotheses-generator-system': { kind: 'package', file: 'gen-hypotheses.md' },
+  'evaluator-design-quality': { kind: 'package', file: 'eval-design-quality.md' },
+  'evaluator-strategy-fidelity': { kind: 'package', file: 'eval-strategy-fidelity.md' },
+  'evaluator-implementation': { kind: 'package', file: 'eval-implementation.md' },
+  'inputs-gen-research-context': { kind: 'package', file: 'gen-research.md' },
+  'inputs-gen-objectives-metrics': { kind: 'package', file: 'gen-objectives.md' },
+  'inputs-gen-design-constraints': { kind: 'package', file: 'gen-constraints.md' },
+  'incubator-brainstorm-system': { kind: 'package', file: 'gen-brainstorm.md' },
+  'incubator-curation-system': { kind: 'package', file: 'gen-curation.md' },
+  'design-system-extract-system': { kind: 'package', file: 'ds-extract.md' },
+  'design-system-extract-user-input': { kind: 'package', file: 'ds-extract-input.md' },
+  'designer-agentic-revision-user': { kind: 'package', file: 'revise.md' },
+  'designer-agent-instructions': { kind: 'package', file: 'design-agent-instructions.md' },
 };
 
 /**
@@ -38,15 +44,16 @@ const PACKAGE_PROMPT_FILES: Partial<Record<PromptKey, string>> = {
  * - everything else → bundled package prompt template
  */
 export async function getPromptBody(key: PromptKey): Promise<string> {
-  if (key === 'designer-agentic-system') {
-    return loadDesignerSystemPrompt();
+  if (!Object.hasOwn(PROMPT_SOURCES, key)) {
+    throw new Error(`getPromptBody: unhandled PromptKey "${key}"`);
   }
-
-  const glue = GLUE_TEMPLATES[key];
-  if (glue !== undefined) return glue;
-
-  const packageFile = PACKAGE_PROMPT_FILES[key];
-  if (packageFile !== undefined) return loadPackagePromptBody(packageFile);
-
-  throw new Error(`getPromptBody: unhandled PromptKey "${key}"`);
+  const source = PROMPT_SOURCES[key];
+  switch (source.kind) {
+    case 'system':
+      return loadDesignerSystemPrompt();
+    case 'glue':
+      return source.body;
+    case 'package':
+      return loadPackagePromptBody(source.file);
+  }
 }

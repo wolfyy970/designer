@@ -19,6 +19,7 @@ const EXPECTED_SKILLS = [
 ] as const;
 
 const EXPECTED_PROMPTS = [
+  '_designer-system.md',
   'design-agent-instructions.md',
   'ds-extract-input.md',
   'ds-extract.md',
@@ -26,12 +27,13 @@ const EXPECTED_PROMPTS = [
   'eval-design-quality.md',
   'eval-implementation.md',
   'eval-strategy-fidelity.md',
+  'gen-brainstorm.md',
   'gen-constraints.md',
+  'gen-curation.md',
   'gen-hypotheses.md',
   'gen-objectives.md',
   'gen-research.md',
   'revise.md',
-  '_designer-system.md',
 ] as const;
 
 /**
@@ -80,10 +82,9 @@ describe('bundled prompts/', () => {
   it('contains the expected prompt-template files (top level only — Pi does not recurse)', () => {
     const found = readdirSync(PROMPTS_DIR)
       .filter((d) => !statSync(join(PROMPTS_DIR, d)).isDirectory())
-      .filter((d) => d.endsWith('.md'));
-    for (const prompt of EXPECTED_PROMPTS) {
-      expect(found).toContain(prompt);
-    }
+      .filter((d) => d.endsWith('.md'))
+      .sort();
+    expect(found).toEqual([...EXPECTED_PROMPTS].sort());
   });
 
   it.each(EXPECTED_PROMPTS)('prompt %s has frontmatter with description', (filename: string) => {

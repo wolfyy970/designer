@@ -42,13 +42,13 @@ const GOOD_PAGE = PAGE(`
 `);
 
 describe('runBrowserPlaywrightEval (real browser)', () => {
-  it('scores a clean page highly and attaches a screenshot artifact', async () => {
+  it('scores a clean page highly and attaches a screenshot artifact', async (ctx) => {
     const report = await runBrowserPlaywrightEval({
       files: { 'index.html': GOOD_PAGE },
     });
 
     if (!launched(report)) {
-      console.warn('[playwright-eval] Chromium unavailable — skipping real-browser assertions');
+      ctx.skip('Chromium unavailable');
       return;
     }
 
@@ -66,14 +66,17 @@ describe('runBrowserPlaywrightEval (real browser)', () => {
     expect(report.hardFails).toEqual([]);
   });
 
-  it('captures an uncaught page error and penalises the render score', async () => {
+  it('captures an uncaught page error and penalises the render score', async (ctx) => {
     const report = await runBrowserPlaywrightEval({
       files: {
         'index.html': PAGE('<h1>Broken</h1>', 'throw new Error("boom from fixture");'),
       },
     });
 
-    if (!launched(report)) return;
+    if (!launched(report)) {
+      ctx.skip('Chromium unavailable');
+      return;
+    }
 
     // The page-error listener is what separates this from the preflight VM check.
     expect(report.scores.playwright_render?.score).toBeLessThan(5);
@@ -81,7 +84,7 @@ describe('runBrowserPlaywrightEval (real browser)', () => {
     expect(report.findings.some((f) => /boom from fixture/.test(JSON.stringify(f)))).toBe(true);
   });
 
-  it('penalises console errors separately from uncaught page errors', async () => {
+  it('penalises console errors separately from uncaught page errors', async (ctx) => {
     const report = await runBrowserPlaywrightEval({
       files: {
         'index.html': PAGE(
@@ -91,7 +94,10 @@ describe('runBrowserPlaywrightEval (real browser)', () => {
       },
     });
 
-    if (!launched(report)) return;
+    if (!launched(report)) {
+      ctx.skip('Chromium unavailable');
+      return;
+    }
 
     // A console error is not an uncaught exception: render stays 5, console drops.
     expect(report.scores.playwright_render?.score).toBe(5);
@@ -99,12 +105,15 @@ describe('runBrowserPlaywrightEval (real browser)', () => {
     expect(report.scores.playwright_console?.notes).toContain('noisy console failure');
   });
 
-  it('floors visible-text and layout scores for an empty body', async () => {
+  it('floors visible-text and layout scores for an empty body', async (ctx) => {
     const report = await runBrowserPlaywrightEval({
       files: { 'index.html': PAGE('') },
     });
 
-    if (!launched(report)) return;
+    if (!launched(report)) {
+      ctx.skip('Chromium unavailable');
+      return;
+    }
 
     expect(report.scores.playwright_visible_text?.score).toBe(1);
     expect(report.scores.playwright_layout?.score).toBe(1);

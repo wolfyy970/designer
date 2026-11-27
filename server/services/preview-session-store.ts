@@ -63,17 +63,14 @@ export class InMemoryPreviewSessionStore implements PreviewSessionStore {
     const normalized = normalizeVirtualPath(rawPath);
     if (normalized === '') return undefined;
 
-    const direct = row.files[normalized];
-    if (direct !== undefined) return direct;
+    if (Object.hasOwn(row.files, normalized)) return row.files[normalized];
 
     const withDot = `./${normalized}`;
-    const alt = row.files[withDot];
-    if (alt !== undefined) return alt;
+    if (Object.hasOwn(row.files, withDot)) return row.files[withDot];
 
     const unslash = normalized.replace(/^\//, '');
-    if (unslash !== normalized) {
-      const v = row.files[unslash];
-      if (v !== undefined) return v;
+    if (unslash !== normalized && Object.hasOwn(row.files, unslash)) {
+      return row.files[unslash];
     }
 
     return undefined;

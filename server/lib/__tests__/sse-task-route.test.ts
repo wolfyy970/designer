@@ -38,4 +38,19 @@ describe('runTaskAgentSseBody', () => {
     expect(writes.at(-1)?.event).toBe(SSE_EVENT_NAMES.done);
     expect(writes.filter((w) => w.event === SSE_EVENT_NAMES.done)).toHaveLength(1);
   });
+
+  it('does not throw when the client disconnects before the error tail can be written', async () => {
+    const stream = {
+      writeSSE: vi.fn(async () => {
+        throw new Error('stream closed');
+      }),
+    };
+
+    await expect(
+      runTaskAgentSseBody(stream, async () => {
+        throw new Error('upstream aborted');
+      }),
+    ).resolves.toBeUndefined();
+    expect(stream.writeSSE).toHaveBeenCalledTimes(2);
+  });
 });

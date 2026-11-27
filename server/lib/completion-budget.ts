@@ -10,6 +10,7 @@
  * Pi agent per-turn streaming uses `server/services/pi-sdk/stream-budget.ts` (imports this module).
  * Numeric knobs live in config/completion-budget.json.
  */
+import type { CompletionBudgetConfig } from '@auto-designer/pi';
 import { z } from 'zod';
 import rawBudget from '../../config/completion-budget.json';
 import { env } from '../env.ts';
@@ -46,6 +47,13 @@ const MARGIN: Record<CompletionPurpose, number> = {
   compaction: _budget.margins.compaction,
   agent_turn: _budget.margins.agentTurn,
   default:    _budget.margins.default,
+};
+
+/** Host completion-budget table from `config/completion-budget.json`, passed into `@auto-designer/pi`. */
+export const HOST_COMPLETION_BUDGET: CompletionBudgetConfig = {
+  minCompletion: MIN_COMPLETION,
+  absoluteCeiling: ABSOLUTE_CEILING,
+  margins: { ...MARGIN },
 };
 
 /** Default OpenRouter context window when the provider model registry has no entry. */

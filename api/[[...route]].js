@@ -9,10 +9,10 @@ import { minimatch } from "minimatch";
 import { DEFAULT_MAX_LINES, DEFAULT_MAX_BYTES, createReadToolDefinition, createWriteToolDefinition, createEditToolDefinition, createLsToolDefinition, createFindToolDefinition, createGrepToolDefinition, truncateLine, truncateHead, formatSize, AuthStorage, createAgentSession, SessionManager, DefaultResourceLoader } from "@mariozechner/pi-coding-agent";
 import "@mariozechner/pi-ai";
 import { Type } from "typebox";
-import { Script, createContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 import path, { dirname, resolve } from "node:path";
-import fs, { readFileSync, existsSync } from "node:fs";
+import fs, { existsSync, readFileSync } from "node:fs";
+import { Script, createContext } from "node:vm";
 import { jsonrepair } from "jsonrepair";
 import { config } from "dotenv";
 import { streamSSE } from "hono/streaming";
@@ -774,6 +774,53 @@ function createSandboxBashTool(bash, onFile) {
     }
   };
 }
+const __dirname$1 = dirname(fileURLToPath(import.meta.url));
+function locatePackageRoot() {
+  const candidates = [
+    resolve(__dirname$1, ".."),
+    resolve(process.cwd(), "packages", "auto-designer-pi"),
+    process.cwd()
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(resolve(candidate, "prompts", "_designer-system.md"))) {
+      return candidate;
+    }
+  }
+  return candidates[0];
+}
+const PACKAGE_ROOT = locatePackageRoot();
+const PACKAGE_SKILLS_DIR = resolve(PACKAGE_ROOT, "skills");
+const PACKAGE_PROMPTS_DIR = resolve(PACKAGE_ROOT, "prompts");
+resolve(PACKAGE_ROOT, "extensions");
+const PACKAGE_DESIGNER_SYSTEM_PROMPT_PATH = resolve(PACKAGE_PROMPTS_DIR, "_designer-system.md");
+function parseFrontmatter(raw) {
+  const text = raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const lines = text.split("\n");
+  if (lines[0]?.trim() !== "---") return { yaml: void 0, body: text };
+  let end = -1;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === "---") {
+      end = i;
+      break;
+    }
+  }
+  if (end === -1) return { yaml: void 0, body: text };
+  return {
+    yaml: lines.slice(1, end).join("\n"),
+    body: lines.slice(end + 1).join("\n").replace(/^\n+/, "")
+  };
+}
+function stripFrontmatter(text) {
+  return parseFrontmatter(text).body;
+}
+function loadDesignerSystemPrompt() {
+  return stripFrontmatter(readFileSync(PACKAGE_DESIGNER_SYSTEM_PROMPT_PATH, "utf8")).trim();
+}
+function loadPackagePromptBody(filename) {
+  const safe = filename.replace(/[^A-Za-z0-9._-]/g, "");
+  const full = resolve(PACKAGE_PROMPTS_DIR, safe);
+  return stripFrontmatter(readFileSync(full, "utf8")).trim();
+}
 const SESSION_TAGS$1 = {
   design: ["design"],
   evaluation: ["evaluation"],
@@ -797,10 +844,9 @@ const defaultSkillTagLookup = async (skill) => {
   return tags;
 };
 function parseTagsFromFrontmatter(body) {
-  if (!body.startsWith("---")) return [];
-  const end = body.indexOf("\n---", 3);
-  if (end < 0) return [];
-  const lines = body.slice(3, end).split("\n");
+  const { yaml } = parseFrontmatter(body);
+  if (yaml === void 0) return [];
+  const lines = yaml.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const inline = /^tags:\s*\[(.*?)\]\s*$/.exec(line);
@@ -1663,7 +1709,9 @@ async function createSession(opts) {
     provider: opts.provider,
     modelId: opts.modelId,
     contextWindow: opts.contextWindow,
-    thinkingLevel: opts.thinkingLevel
+    thinkingLevel: opts.thinkingLevel,
+    budgetConfig: opts.budgetConfig,
+    maxOutputTokens: opts.maxOutputTokens
   });
   const { session } = await createAgentSession({
     authStorage,
@@ -1742,39 +1790,6 @@ function createInputsGenSession(opts) {
 function createDesignSystemSession(opts) {
   return createSession({ ...opts, sessionType: "design-system" });
 }
-const __dirname$1 = dirname(fileURLToPath(import.meta.url));
-function locatePackageRoot() {
-  const candidates = [
-    resolve(__dirname$1, ".."),
-    resolve(process.cwd(), "packages", "auto-designer-pi"),
-    process.cwd()
-  ];
-  for (const candidate of candidates) {
-    if (existsSync(resolve(candidate, "prompts", "_designer-system.md"))) {
-      return candidate;
-    }
-  }
-  return candidates[0];
-}
-const PACKAGE_ROOT = locatePackageRoot();
-const PACKAGE_SKILLS_DIR = resolve(PACKAGE_ROOT, "skills");
-const PACKAGE_PROMPTS_DIR = resolve(PACKAGE_ROOT, "prompts");
-resolve(PACKAGE_ROOT, "extensions");
-const PACKAGE_DESIGNER_SYSTEM_PROMPT_PATH = resolve(PACKAGE_PROMPTS_DIR, "_designer-system.md");
-function stripFrontmatter(text) {
-  if (!text.startsWith("---")) return text;
-  const end = text.indexOf("\n---", 3);
-  if (end < 0) return text;
-  return text.slice(end + 4).replace(/^\n+/, "");
-}
-function loadDesignerSystemPrompt() {
-  return stripFrontmatter(readFileSync(PACKAGE_DESIGNER_SYSTEM_PROMPT_PATH, "utf8")).trim();
-}
-function loadPackagePromptBody(filename) {
-  const safe = filename.replace(/[^A-Za-z0-9._-]/g, "");
-  const full = resolve(PACKAGE_PROMPTS_DIR, safe);
-  return stripFrontmatter(readFileSync(full, "utf8")).trim();
-}
 const INCUBATOR_USER_INPUTS_TEMPLATE = `Analyze the following design specification and produce global exploration axes with hypothesis strategies.
 
 <specification>
@@ -1824,34 +1839,37 @@ const DESIGNER_HYPOTHESIS_INPUTS_TEMPLATE = `The sections below supply one hypot
 </design_system>
 
 </specification>`;
-const GLUE_TEMPLATES = {
-  "incubator-user-inputs": INCUBATOR_USER_INPUTS_TEMPLATE,
-  "designer-hypothesis-inputs": DESIGNER_HYPOTHESIS_INPUTS_TEMPLATE
-};
-const PACKAGE_PROMPT_FILES = {
-  "hypotheses-generator-system": "gen-hypotheses.md",
-  "evaluator-design-quality": "eval-design-quality.md",
-  "evaluator-strategy-fidelity": "eval-strategy-fidelity.md",
-  "evaluator-implementation": "eval-implementation.md",
-  "inputs-gen-research-context": "gen-research.md",
-  "inputs-gen-objectives-metrics": "gen-objectives.md",
-  "inputs-gen-design-constraints": "gen-constraints.md",
-  "incubator-brainstorm-system": "gen-brainstorm.md",
-  "incubator-curation-system": "gen-curation.md",
-  "design-system-extract-system": "ds-extract.md",
-  "design-system-extract-user-input": "ds-extract-input.md",
-  "designer-agentic-revision-user": "revise.md",
-  "designer-agent-instructions": "design-agent-instructions.md"
+const PROMPT_SOURCES = {
+  "designer-agentic-system": { kind: "system" },
+  "incubator-user-inputs": { kind: "glue", body: INCUBATOR_USER_INPUTS_TEMPLATE },
+  "designer-hypothesis-inputs": { kind: "glue", body: DESIGNER_HYPOTHESIS_INPUTS_TEMPLATE },
+  "hypotheses-generator-system": { kind: "package", file: "gen-hypotheses.md" },
+  "evaluator-design-quality": { kind: "package", file: "eval-design-quality.md" },
+  "evaluator-strategy-fidelity": { kind: "package", file: "eval-strategy-fidelity.md" },
+  "evaluator-implementation": { kind: "package", file: "eval-implementation.md" },
+  "inputs-gen-research-context": { kind: "package", file: "gen-research.md" },
+  "inputs-gen-objectives-metrics": { kind: "package", file: "gen-objectives.md" },
+  "inputs-gen-design-constraints": { kind: "package", file: "gen-constraints.md" },
+  "incubator-brainstorm-system": { kind: "package", file: "gen-brainstorm.md" },
+  "incubator-curation-system": { kind: "package", file: "gen-curation.md" },
+  "design-system-extract-system": { kind: "package", file: "ds-extract.md" },
+  "design-system-extract-user-input": { kind: "package", file: "ds-extract-input.md" },
+  "designer-agentic-revision-user": { kind: "package", file: "revise.md" },
+  "designer-agent-instructions": { kind: "package", file: "design-agent-instructions.md" }
 };
 async function getPromptBody(key) {
-  if (key === "designer-agentic-system") {
-    return loadDesignerSystemPrompt();
+  if (!Object.hasOwn(PROMPT_SOURCES, key)) {
+    throw new Error(`getPromptBody: unhandled PromptKey "${key}"`);
   }
-  const glue = GLUE_TEMPLATES[key];
-  if (glue !== void 0) return glue;
-  const packageFile = PACKAGE_PROMPT_FILES[key];
-  if (packageFile !== void 0) return loadPackagePromptBody(packageFile);
-  throw new Error(`getPromptBody: unhandled PromptKey "${key}"`);
+  const source = PROMPT_SOURCES[key];
+  switch (source.kind) {
+    case "system":
+      return loadDesignerSystemPrompt();
+    case "glue":
+      return source.body;
+    case "package":
+      return loadPackagePromptBody(source.file);
+  }
 }
 async function inlineGuidance(key, tag) {
   const body = await getPromptBody(key);
@@ -2656,8 +2674,20 @@ async function runTaskAgentSseBody(stream, handler) {
     await write(SSE_EVENT_NAMES.phase, { phase: "complete" });
     await write(SSE_EVENT_NAMES.done, {});
   } catch (err) {
-    await write(SSE_EVENT_NAMES.error, { error: normalizeProviderError(err) });
-    await write(SSE_EVENT_NAMES.done, {});
+    try {
+      await write(SSE_EVENT_NAMES.error, { error: normalizeProviderError(err) });
+    } catch (writeErr) {
+      if (env.isDev) {
+        console.error("(task:SSE) failed to write error event (client likely disconnected)", writeErr);
+      }
+    }
+    try {
+      await write(SSE_EVENT_NAMES.done, {});
+    } catch (writeErr) {
+      if (env.isDev) {
+        console.error("(task:SSE) failed to write done after error", writeErr);
+      }
+    }
   }
   if (sseWriteAudit) {
     console.debug("(task:SSE) write summary", {
@@ -2911,19 +2941,9 @@ async function emitSkillsLoadedEvents(emit, skills, tracePhase) {
   await emit({ type: "skills_loaded", skills });
 }
 function splitFrontmatterMarkdown(raw) {
-  const lines = raw.replace(/^\uFEFF/, "").split(/\r?\n/);
-  if (lines[0]?.trim() !== "---") return null;
-  let end = -1;
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim() === "---") {
-      end = i;
-      break;
-    }
-  }
-  if (end === -1) return null;
-  const frontmatterYaml = lines.slice(1, end).join("\n");
-  const body = lines.slice(end + 1).join("\n").replace(/^\n+/, "");
-  return { frontmatterYaml, body };
+  const { yaml, body } = parseFrontmatter(raw);
+  if (yaml === void 0) return null;
+  return { frontmatterYaml: yaml, body };
 }
 const skillWhenSchema = z.enum(["auto", "always", "manual"]);
 const skillFrontmatterSchema = z.object({
@@ -3064,6 +3084,56 @@ function estimateChatMessagesTokens(messages) {
     sum += estimateMessageContentTokens(m.content);
   }
   return Math.ceil(sum * 1.04);
+}
+const CompletionBudgetFileSchema = z.object({
+  minCompletion: z.number().int().min(1),
+  absoluteCeiling: z.number().int().min(1),
+  margins: z.object({
+    incubate: z.number().int().min(0),
+    compaction: z.number().int().min(0),
+    agentTurn: z.number().int().min(0),
+    default: z.number().int().min(0)
+  }).strict()
+}).strict();
+const _budget = CompletionBudgetFileSchema.parse(rawBudget);
+const MIN_COMPLETION = _budget.minCompletion;
+const ABSOLUTE_CEILING = _budget.absoluteCeiling;
+const MARGIN = {
+  incubate: _budget.margins.incubate,
+  compaction: _budget.margins.compaction,
+  agent_turn: _budget.margins.agentTurn,
+  default: _budget.margins.default
+};
+const HOST_COMPLETION_BUDGET = {
+  minCompletion: MIN_COMPLETION,
+  absoluteCeiling: ABSOLUTE_CEILING,
+  margins: { ...MARGIN }
+};
+const FALLBACK_OPENROUTER_CONTEXT_WINDOW = 131072;
+function contextFallback(providerId) {
+  return providerId === "lmstudio" ? env.LM_STUDIO_CONTEXT_WINDOW : FALLBACK_OPENROUTER_CONTEXT_WINDOW;
+}
+function completionBudgetFromPromptTokens(contextWindow, estimatedPromptTokens, purpose, productCap) {
+  const cw = Math.max(4096, contextWindow);
+  const margin = MARGIN[purpose];
+  const prompt = Math.max(0, estimatedPromptTokens);
+  const raw = cw - prompt - margin;
+  if (raw < MIN_COMPLETION) return void 0;
+  let b = Math.min(raw, ABSOLUTE_CEILING);
+  if (productCap != null) b = Math.min(b, productCap);
+  return Math.max(MIN_COMPLETION, b);
+}
+function computeCompletionBudget(contextWindow, providerId, messages, purpose) {
+  return completionBudgetFromPromptTokens(
+    contextWindow ?? contextFallback(providerId),
+    estimateChatMessagesTokens(messages),
+    purpose,
+    env.MAX_OUTPUT_TOKENS
+  );
+}
+async function completionMaxTokensForChat(providerId, modelId, messages, purpose) {
+  const contextWindow = await getProviderModelContextWindow(providerId, modelId);
+  return computeCompletionBudget(contextWindow, providerId, messages, purpose);
 }
 const ChatCompletionSuccessSchema = z.object({
   choices: z.array(z.object({
@@ -3276,49 +3346,61 @@ async function streamOpenAICompatibleChat(url, body, options, onTextDelta) {
   let assembled = "";
   let lastMeta;
   let finishReason;
+  const processLine = async (line) => {
+    const trimmed = line.replace(/\r$/, "").trim();
+    if (!trimmed.startsWith("data:")) return;
+    const payload = trimmed.slice(5).trim();
+    if (payload === "[DONE]") return;
+    let chunk;
+    try {
+      chunk = JSON.parse(payload);
+    } catch {
+      return;
+    }
+    const err = chunk.error;
+    if (err != null) {
+      const creditMessage = normalizeOpenRouterCreditError(err);
+      if (creditMessage) throw new Error(creditMessage);
+      const msg = typeof err === "object" && typeof err.message === "string" ? err.message : normalizeError(err, "stream error");
+      throw new Error(`${options.providerLabel}: ${msg}`);
+    }
+    const usage = usageFromChunk(chunk);
+    if (usage) lastMeta = { ...lastMeta, ...usage };
+    const choices = chunk.choices;
+    const choice0 = choices?.[0];
+    if (choice0 && typeof choice0.finish_reason === "string") {
+      finishReason = choice0.finish_reason;
+    }
+    const delta = choice0?.delta;
+    if (delta && typeof delta === "object") {
+      const before = assembled;
+      const bag = { acc: "" };
+      appendDeltaContent(delta, bag);
+      if (bag.acc.length > 0) {
+        assembled += bag.acc;
+        if (assembled !== before) {
+          await onTextDelta(assembled);
+        }
+      }
+    }
+  };
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      buffer += decoder.decode();
+      if (buffer.length > 0) {
+        for (const trailingLine of buffer.split("\n")) {
+          await processLine(trailingLine);
+        }
+        buffer = "";
+      }
+      break;
+    }
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
     for (const line of lines) {
-      const trimmed = line.replace(/\r$/, "").trim();
-      if (!trimmed.startsWith("data:")) continue;
-      const payload = trimmed.slice(5).trim();
-      if (payload === "[DONE]") continue;
-      let chunk;
-      try {
-        chunk = JSON.parse(payload);
-      } catch {
-        continue;
-      }
-      const err = chunk.error;
-      if (err != null) {
-        const creditMessage = normalizeOpenRouterCreditError(err);
-        if (creditMessage) throw new Error(creditMessage);
-        const msg = typeof err === "object" && typeof err.message === "string" ? err.message : normalizeError(err, "stream error");
-        throw new Error(`${options.providerLabel}: ${msg}`);
-      }
-      const usage = usageFromChunk(chunk);
-      if (usage) lastMeta = { ...lastMeta, ...usage };
-      const choices = chunk.choices;
-      const choice0 = choices?.[0];
-      if (choice0 && typeof choice0.finish_reason === "string") {
-        finishReason = choice0.finish_reason;
-      }
-      const delta = choice0?.delta;
-      if (delta && typeof delta === "object") {
-        const before = assembled;
-        const bag = { acc: "" };
-        appendDeltaContent(delta, bag);
-        if (bag.acc.length > 0) {
-          assembled += bag.acc;
-          if (assembled !== before) {
-            await onTextDelta(assembled);
-          }
-        }
-      }
+      await processLine(line);
     }
   }
   const truncated = finishReason === "length";
@@ -3485,49 +3567,6 @@ async function getProviderModelContextWindow(providerId, modelId) {
   if (providerId !== "openrouter") return void 0;
   const map = await getOpenRouterContextMap();
   return map.get(modelId);
-}
-const CompletionBudgetFileSchema = z.object({
-  minCompletion: z.number().int().min(1),
-  absoluteCeiling: z.number().int().min(1),
-  margins: z.object({
-    incubate: z.number().int().min(0),
-    compaction: z.number().int().min(0),
-    agentTurn: z.number().int().min(0),
-    default: z.number().int().min(0)
-  }).strict()
-}).strict();
-const _budget = CompletionBudgetFileSchema.parse(rawBudget);
-const MIN_COMPLETION = _budget.minCompletion;
-const ABSOLUTE_CEILING = _budget.absoluteCeiling;
-const MARGIN = {
-  incubate: _budget.margins.incubate,
-  compaction: _budget.margins.compaction,
-  agent_turn: _budget.margins.agentTurn,
-  default: _budget.margins.default
-};
-const FALLBACK_OPENROUTER_CONTEXT_WINDOW = 131072;
-function contextFallback(providerId) {
-  return providerId === "lmstudio" ? env.LM_STUDIO_CONTEXT_WINDOW : FALLBACK_OPENROUTER_CONTEXT_WINDOW;
-}
-function completionBudgetFromPromptTokens(contextWindow, estimatedPromptTokens, purpose, productCap) {
-  const cw = Math.max(4096, contextWindow);
-  const margin = MARGIN[purpose];
-  const prompt = Math.max(0, estimatedPromptTokens);
-  const raw = cw - prompt - margin;
-  if (raw < MIN_COMPLETION) return void 0;
-  let b = Math.min(raw, ABSOLUTE_CEILING);
-  if (productCap != null) b = Math.min(b, productCap);
-  return Math.max(MIN_COMPLETION, b);
-}
-async function completionMaxTokensForChat(providerId, modelId, messages, purpose) {
-  const registry = await getProviderModelContextWindow(providerId, modelId) ?? contextFallback(providerId);
-  const est = estimateChatMessagesTokens(messages);
-  return completionBudgetFromPromptTokens(
-    registry,
-    est,
-    purpose,
-    env.MAX_OUTPUT_TOKENS
-  );
 }
 const toolArgsRecordSchema = z.record(z.string(), z.unknown());
 const TOOL_PATH_ARG_KEYS = ["path", "file", "filePath", "target_file"];
@@ -4535,6 +4574,8 @@ async function runPiAgentSession(params, onEvent) {
     modelId: params.modelId,
     contextWindow,
     thinkingLevel: params.thinkingLevel,
+    budgetConfig: HOST_COMPLETION_BUDGET,
+    maxOutputTokens: env.MAX_OUTPUT_TOKENS,
     systemPrompt: systemPromptBody,
     userPrompt: params.userPrompt,
     signal: params.signal,
@@ -5579,9 +5620,6 @@ const RubricWeightsFileSchema = z.object({ design: z.number().min(0), strategy: 
 const _parsedWeights = RubricWeightsFileSchema.parse(rubricWeightsJson);
 const DEFAULT_RUBRIC_WEIGHTS = _parsedWeights;
 EVALUATOR_RUBRIC_IDS.length;
-const evaluatorRubricIdZodSchema = z.enum(
-  EVALUATOR_RUBRIC_IDS
-);
 const LLM_WAIT_PULSE_MS = 6e3;
 const noopUpdater = () => {
 };
@@ -6397,15 +6435,12 @@ class InMemoryPreviewSessionStore {
     if (!row || row.expiresAt <= Date.now()) return void 0;
     const normalized = normalizeVirtualPath(rawPath);
     if (normalized === "") return void 0;
-    const direct = row.files[normalized];
-    if (direct !== void 0) return direct;
+    if (Object.hasOwn(row.files, normalized)) return row.files[normalized];
     const withDot = `./${normalized}`;
-    const alt = row.files[withDot];
-    if (alt !== void 0) return alt;
+    if (Object.hasOwn(row.files, withDot)) return row.files[withDot];
     const unslash = normalized.replace(/^\//, "");
-    if (unslash !== normalized) {
-      const v = row.files[unslash];
-      if (v !== void 0) return v;
+    if (unslash !== normalized && Object.hasOwn(row.files, unslash)) {
+      return row.files[unslash];
     }
     return void 0;
   }
@@ -6474,17 +6509,12 @@ function normalizeVirtualPath(raw) {
   }
   return out.join("/");
 }
-const criterionSchema = z.object({
-  score: z.number(),
-  notes: z.string()
-});
-const browserScreenshotArtifactSchema = z.object({
-  mediaType: z.enum(["image/jpeg", "image/png"]),
-  base64: z.string()
-});
+const evaluatorRubricIdZodSchema = z.enum(
+  EVALUATOR_RUBRIC_IDS
+);
 const evaluatorWorkerReportSchema = z.object({
   rubric: evaluatorRubricIdZodSchema,
-  scores: z.record(z.string(), criterionSchema),
+  scores: z.record(z.string(), z.object({ score: z.number(), notes: z.string() })),
   findings: z.array(
     z.object({
       severity: z.enum(["high", "medium", "low"]),
@@ -6492,20 +6522,16 @@ const evaluatorWorkerReportSchema = z.object({
       detail: z.string()
     })
   ),
-  hardFails: z.array(
-    z.object({
-      code: z.string(),
-      message: z.string()
-    })
-  ),
+  hardFails: z.array(z.object({ code: z.string(), message: z.string() })),
+  rawTrace: z.string().optional(),
   playwrightSkipped: z.object({
     reason: z.enum(["browser_unavailable", "eval_error"]),
     message: z.string()
   }).optional(),
   artifacts: z.object({
-    browserScreenshot: browserScreenshotArtifactSchema.optional()
+    browserScreenshot: z.object({ mediaType: z.enum(["image/jpeg", "image/png"]), base64: z.string() }).optional()
   }).optional()
-});
+}).passthrough();
 function coerceToArray(v, isSingleItem) {
   if (v === void 0 || v === null) return [];
   if (Array.isArray(v)) return v;
@@ -6608,7 +6634,11 @@ async function runOneEvaluator(rubric, systemPrompt, userContent, providerId, mo
       ...logCtx.correlationId ? { correlationId: `${logCtx.correlationId}:eval:${rubric}` } : {}
     }
   );
-  const parsed = parseModelJsonObject(response.raw, evaluatorWorkerReportSchema, normalizeEvaluatorWorkerPayload);
+  const parsed = parseModelJsonObject(
+    response.raw,
+    evaluatorWorkerReportSchema,
+    normalizeEvaluatorWorkerPayload
+  );
   return { ...parsed, rawTrace: response.raw };
 }
 async function runEvaluatorWorker(rubric, systemPrompt, userContent, providerId, modelId, logCtx) {
@@ -8247,13 +8277,17 @@ function filePathFromPreviewUrl(url, sessionId) {
     return null;
   }
 }
+const NOT_FOUND_HEADERS = { "Cache-Control": "no-store" };
+function notFound(c) {
+  return c.text("Not found", 404, NOT_FOUND_HEADERS);
+}
 preview.get("/sessions/:sessionId", (c) => {
   const sessionId = c.req.param("sessionId");
   const pathname = new URL(c.req.url).pathname;
   const base = `/api/preview/sessions/${sessionId}`;
-  if (pathname !== base && pathname !== `${base}/`) return c.text("Not found", 404);
+  if (pathname !== base && pathname !== `${base}/`) return notFound(c);
   const snap = getPreviewSessionSnapshot(sessionId);
-  if (!snap) return c.text("Not found", 404);
+  if (!snap) return notFound(c);
   const entry = resolvePreviewEntryPath(snap);
   const loc = new URL(c.req.url);
   loc.pathname = `${base}/${encodeVirtualPathForUrl(entry)}`;
@@ -8262,9 +8296,9 @@ preview.get("/sessions/:sessionId", (c) => {
 preview.get("/sessions/:sessionId/*", (c) => {
   const sessionId = c.req.param("sessionId");
   const rel = filePathFromPreviewUrl(c.req.url, sessionId);
-  if (rel === null || rel === "") return c.text("Not found", 404);
+  if (rel === null || rel === "") return notFound(c);
   const content = getPreviewSessionFile(sessionId, rel);
-  if (content === void 0) return c.text("Not found", 404);
+  if (content === void 0) return notFound(c);
   return c.body(content, 200, {
     "Content-Type": mimeForPath(rel),
     "Cache-Control": "private, max-age=0, must-revalidate"

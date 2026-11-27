@@ -1,47 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
-import { generateId } from '../../../src/lib/utils';
+import { LLMResponseSchema } from '../../routes/incubate.ts';
 
-/**
- * Mirrors incubation JSON shapes used by the API (see `extract-llm-json` / incubate routes).
- * Extracted here to test parsing logic without requiring full server bootstrap.
- */
-const HypothesisStrategySchema = z.object({
-  name: z.string().default('Unnamed Hypothesis'),
-  hypothesis: z.string().optional().default(''),
-  primaryEmphasis: z.string().optional(),
-  rationale: z.string().default(''),
-  measurements: z.string().default(''),
-  dimensionValues: z.record(z.string(), z.unknown()).optional().default(() => ({})),
-}).transform((v) => ({
-  id: generateId(),
-  name: v.name,
-  hypothesis: v.hypothesis || v.primaryEmphasis || '',
-  rationale: v.rationale,
-  measurements: v.measurements,
-  dimensionValues: Object.fromEntries(
-    Object.entries(v.dimensionValues ?? {}).map(([k, val]) => [k, String(val)])
-  ),
-}));
-
-const LLMResponseSchema = z.object({
-  dimensions: z.array(z.unknown()).default([]).transform((arr) =>
-    arr.map((d) => z.object({
-      name: z.string().default(''),
-      range: z.string().default(''),
-      isConstant: z.boolean().default(false),
-    }).parse(typeof d === 'object' && d !== null ? d : {}))
-  ),
-  hypotheses: z.array(z.unknown()).optional(),
-  variants: z.array(z.unknown()).optional(),
-}).transform((obj) => ({
-  dimensions: obj.dimensions,
-  hypotheses: (obj.hypotheses ?? obj.variants ?? []).map(
-    (v) => HypothesisStrategySchema.parse(typeof v === 'object' && v !== null ? v : {})
-  ),
-}));
-
-describe('compiler LLM response backward-compatible parsing', () => {
+describe('incubate LLM response backward-compatible parsing', () => {
   it('parses responses with "hypotheses" key (new format)', () => {
     const raw = {
       dimensions: [{ name: 'D1', range: 'A-B', isConstant: false }],
@@ -100,6 +60,23 @@ describe('compiler LLM response backward-compatible parsing', () => {
 
     const result = LLMResponseSchema.parse(raw);
     expect(result.hypotheses[0].hypothesis).toBe('Emphasis text');
+  });
+
+  it('normalizes array dimension range and array measurements into strings', () => {
+    const raw = {
+      dimensions: [{ name: 'Density', range: ['Sparse', 'Dense'] }],
+      hypotheses: [
+        {
+          name: 'H1',
+          hypothesis: 'Compact workspace',
+          measurements: ['Click-test filter bar', 'Verify zero overflow'],
+        },
+      ],
+    };
+
+    const result = LLMResponseSchema.parse(raw);
+    expect(result.dimensions[0].range).toBe('Sparse, Dense');
+    expect(result.hypotheses[0].measurements).toBe('Click-test filter bar; Verify zero overflow');
   });
 
   it('each parsed strategy has a generated id', () => {

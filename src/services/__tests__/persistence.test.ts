@@ -180,7 +180,7 @@ describe('saved canvas snapshots', () => {
     await saveSnapshotToLibrary(snapshot);
     idb.loadCanvasSnapshot.mockResolvedValue(snapshot);
 
-    expect(await getSavedCanvasSnapshot('canvas-1')).toBe(snapshot);
+    expect(await getSavedCanvasSnapshot('canvas-1')).toEqual(snapshot);
   });
 
   it('getSavedCanvasSnapshot returns null when the blob spec.id drifts from the key (identity guard)', async () => {
@@ -312,5 +312,18 @@ describe('importCanvasSnapshotOrSpec', () => {
     const file = makeFile(JSON.stringify({ kind: 'designer.canvas', snapshot }));
 
     await expect(importCanvasSnapshotOrSpec(file)).rejects.toThrow('missing required fields');
+  });
+
+  it('treats a schema-corrupt IndexedDB snapshot as missing instead of throwing', async () => {
+    const snapshot = makeSnapshot();
+    await saveSnapshotToLibrary(snapshot);
+    idb.loadCanvasSnapshot.mockResolvedValue({ schemaVersion: 1, corrupt: true });
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await expect(getSavedCanvasSnapshot('canvas-1')).resolves.toBeNull();
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });

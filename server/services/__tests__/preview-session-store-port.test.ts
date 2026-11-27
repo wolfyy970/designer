@@ -13,4 +13,14 @@ describe('PreviewSessionStore port', () => {
     store.delete(id);
     expect(store.file(id, 'index.html')).toBeUndefined();
   });
+
+  it('ignores Object.prototype keys instead of leaking prototype properties', () => {
+    const store = new InMemoryPreviewSessionStore();
+    const id = store.create({ 'index.html': '<h1>Safe</h1>' });
+
+    expect(store.file(id, 'constructor')).toBeUndefined();
+    expect(store.file(id, 'toString')).toBeUndefined();
+    expect(store.file(id, 'hasOwnProperty')).toBeUndefined();
+    expect(store.file(id, '__proto__')).toBeUndefined();
+  });
 });

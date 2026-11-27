@@ -66,7 +66,7 @@ const HypothesisStrategyParseSchema = z
     ),
   }));
 
-const LLMResponseSchema = z
+export const LLMResponseSchema = z
   .object({
     dimensions: z
       .array(z.unknown())

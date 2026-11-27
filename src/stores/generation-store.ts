@@ -13,7 +13,7 @@ import { STORAGE_KEYS } from '../lib/storage-keys';
  * failure surfaces in production consoles; grep-stable `[idb]` prefix
  * mirrors the `[write-gate]` / `[bridge]` / `[pi-emit]` convention.
  */
-const idbCleanup = (p: Promise<void>) =>
+export const idbCleanup = (p: Promise<void>) =>
   p.catch((err) => {
     console.error('[idb] cleanup failed:', err);
   });

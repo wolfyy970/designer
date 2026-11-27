@@ -47,6 +47,7 @@ import {
 } from './resource-loader.ts';
 import { subscribeNarrowBridge, type SessionEvent } from './event-bridge.ts';
 import { buildModel, type ProviderConfig, type ThinkingLevel } from './model.ts';
+import type { CompletionBudgetConfig } from './internal/completion-budget.ts';
 import {
   isAppRetryableUpstreamError,
   sleepMs,
@@ -62,6 +63,10 @@ export interface SessionRunnerOptions {
   modelId: string;
   contextWindow?: number;
   thinkingLevel?: ThinkingLevel;
+  /** Optional host completion-budget table (overrides standalone package fallback). */
+  budgetConfig?: CompletionBudgetConfig;
+  /** Optional product cap on completion tokens (e.g. `MAX_OUTPUT_TOKENS`). */
+  maxOutputTokens?: number;
 
   /** Custom system prompt body (e.g. designer-agentic-system). Pi appends current date + cwd. */
   systemPrompt: string;
@@ -248,6 +253,8 @@ export async function createSession(opts: SessionRunnerOptions): Promise<Session
     modelId: opts.modelId,
     contextWindow: opts.contextWindow,
     thinkingLevel: opts.thinkingLevel,
+    budgetConfig: opts.budgetConfig,
+    maxOutputTokens: opts.maxOutputTokens,
   });
 
   const { session } = await createAgentSession({

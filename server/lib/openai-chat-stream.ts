@@ -95,57 +95,70 @@ export async function streamOpenAICompatibleChat(
   let lastMeta: ChatResponseMetadata | undefined;
   let finishReason: string | undefined;
 
+  const processLine = async (line: string): Promise<void> => {
+    const trimmed = line.replace(/\r$/, '').trim();
+    if (!trimmed.startsWith('data:')) return;
+    const payload = trimmed.slice(5).trim();
+    if (payload === '[DONE]') return;
+
+    let chunk: Record<string, unknown>;
+    try {
+      chunk = JSON.parse(payload) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    const err = chunk.error as Record<string, unknown> | undefined;
+    if (err != null) {
+      const creditMessage = normalizeOpenRouterCreditError(err);
+      if (creditMessage) throw new Error(creditMessage);
+      const msg =
+        typeof err === 'object' && typeof err.message === 'string'
+          ? err.message
+          : normalizeError(err, 'stream error');
+      throw new Error(`${options.providerLabel}: ${msg}`);
+    }
+
+    const usage = usageFromChunk(chunk);
+    if (usage) lastMeta = { ...lastMeta, ...usage };
+
+    const choices = chunk.choices as Array<Record<string, unknown>> | undefined;
+    const choice0 = choices?.[0];
+    if (choice0 && typeof choice0.finish_reason === 'string') {
+      finishReason = choice0.finish_reason;
+    }
+    const delta = choice0?.delta as Record<string, unknown> | undefined;
+    if (delta && typeof delta === 'object') {
+      const before = assembled;
+      const bag = { acc: '' };
+      appendDeltaContent(delta, bag);
+      if (bag.acc.length > 0) {
+        assembled += bag.acc;
+        if (assembled !== before) {
+          await onTextDelta(assembled);
+        }
+      }
+    }
+  };
+
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      buffer += decoder.decode();
+      if (buffer.length > 0) {
+        for (const trailingLine of buffer.split('\n')) {
+          await processLine(trailingLine);
+        }
+        buffer = '';
+      }
+      break;
+    }
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split('\n');
     buffer = lines.pop() ?? '';
 
     for (const line of lines) {
-      const trimmed = line.replace(/\r$/, '').trim();
-      if (!trimmed.startsWith('data:')) continue;
-      const payload = trimmed.slice(5).trim();
-      if (payload === '[DONE]') continue;
-
-      let chunk: Record<string, unknown>;
-      try {
-        chunk = JSON.parse(payload) as Record<string, unknown>;
-      } catch {
-        continue;
-      }
-
-      const err = chunk.error as Record<string, unknown> | undefined;
-      if (err != null) {
-        const creditMessage = normalizeOpenRouterCreditError(err);
-        if (creditMessage) throw new Error(creditMessage);
-        const msg =
-          typeof err === 'object' && typeof err.message === 'string'
-            ? err.message
-            : normalizeError(err, 'stream error');
-        throw new Error(`${options.providerLabel}: ${msg}`);
-      }
-
-      const usage = usageFromChunk(chunk);
-      if (usage) lastMeta = { ...lastMeta, ...usage };
-
-      const choices = chunk.choices as Array<Record<string, unknown>> | undefined;
-      const choice0 = choices?.[0];
-      if (choice0 && typeof choice0.finish_reason === 'string') {
-        finishReason = choice0.finish_reason;
-      }
-      const delta = choice0?.delta as Record<string, unknown> | undefined;
-      if (delta && typeof delta === 'object') {
-        const before = assembled;
-        const bag = { acc: '' };
-        appendDeltaContent(delta, bag);
-        if (bag.acc.length > 0) {
-          assembled += bag.acc;
-          if (assembled !== before) {
-            await onTextDelta(assembled);
-          }
-        }
-      }
+      await processLine(line);
     }
   }
 

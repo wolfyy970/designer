@@ -35,7 +35,10 @@ import type { RunTraceEvent } from '../../src/types/provider.ts';
 import { env } from '../env.ts';
 import { normalizeError } from '../../src/lib/error-utils.ts';
 import { normalizeProviderError } from '../lib/provider-error-normalize.ts';
-import { FALLBACK_OPENROUTER_CONTEXT_WINDOW } from '../lib/completion-budget.ts';
+import {
+  FALLBACK_OPENROUTER_CONTEXT_WINDOW,
+  HOST_COMPLETION_BUDGET,
+} from '../lib/completion-budget.ts';
 import { getProviderModelContextWindow } from './provider-model-context.ts';
 import { wrapPiStreamWithLogging, PI_LLM_LOG_PHASE, mapSessionTypeToLlmLogSource } from './pi-llm-log.ts';
 import { subscribePiSessionBridge } from './pi-session-event-bridge.ts';
@@ -279,6 +282,8 @@ export async function runPiAgentSession(
     modelId: params.modelId,
     contextWindow,
     thinkingLevel: params.thinkingLevel,
+    budgetConfig: HOST_COMPLETION_BUDGET,
+    maxOutputTokens: env.MAX_OUTPUT_TOKENS,
     systemPrompt: systemPromptBody,
     userPrompt: params.userPrompt,
     signal: params.signal,

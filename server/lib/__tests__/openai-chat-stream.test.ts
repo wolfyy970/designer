@@ -53,4 +53,45 @@ describe('streamOpenAICompatibleChat OpenRouter credit errors', () => {
       ),
     ).rejects.toThrow(OPENROUTER_CREDIT_EXHAUSTED_MESSAGE);
   });
+
+  it('flushes a trailing delta and usage chunk when the stream ends without a final newline', async () => {
+    const payload = [
+      'data: {"choices":[{"delta":{"content":"Hello "}}]}',
+      'data: {"choices":[{"delta":{"content":"world"},"finish_reason":"stop"}],"usage":{"prompt_tokens":12,"completion_tokens":4,"total_tokens":16}}',
+    ].join('\n');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(new TextEncoder().encode(payload));
+                controller.close();
+              },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    const deltas: string[] = [];
+    const res = await streamOpenAICompatibleChat(
+      'https://openrouter.ai/api/v1/chat/completions',
+      {},
+      { errorMap: {}, providerLabel: 'OpenRouter' },
+      (acc) => {
+        deltas.push(acc);
+      },
+    );
+
+    expect(res.raw).toBe('Hello world');
+    expect(deltas).toEqual(['Hello ', 'Hello world']);
+    expect(res.metadata).toMatchObject({
+      promptTokens: 12,
+      completionTokens: 4,
+      totalTokens: 16,
+    });
+  });
 });

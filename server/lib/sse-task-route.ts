@@ -46,8 +46,20 @@ export async function runTaskAgentSseBody(
     await write(SSE_EVENT_NAMES.phase, { phase: 'complete' });
     await write(SSE_EVENT_NAMES.done, {});
   } catch (err) {
-    await write(SSE_EVENT_NAMES.error, { error: normalizeProviderError(err) });
-    await write(SSE_EVENT_NAMES.done, {});
+    try {
+      await write(SSE_EVENT_NAMES.error, { error: normalizeProviderError(err) });
+    } catch (writeErr) {
+      if (env.isDev) {
+        console.error('(task:SSE) failed to write error event (client likely disconnected)', writeErr);
+      }
+    }
+    try {
+      await write(SSE_EVENT_NAMES.done, {});
+    } catch (writeErr) {
+      if (env.isDev) {
+        console.error('(task:SSE) failed to write done after error', writeErr);
+      }
+    }
   }
   if (sseWriteAudit) {
     console.debug('(task:SSE) write summary', {

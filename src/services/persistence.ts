@@ -6,6 +6,7 @@ import {
   type SavedCanvasListEntry,
   type SavedCanvasSnapshot,
   SavedCanvasExportBundleSchema,
+  SavedCanvasSnapshotSchema,
 } from '../types/saved-canvas';
 import {
   deleteCanvasSnapshot,
@@ -90,8 +91,14 @@ export async function getSavedCanvasSnapshot(specId: string): Promise<SavedCanva
   const entry = index[specId] ?? Object.values(index).find((s) => s.id === specId);
   if (!entry) return null;
   if (!isSavedCanvasListEntry(entry)) return null;
-  const snapshot = await loadCanvasSnapshot(entry.id);
-  if (!snapshot) return null;
+  const rawSnapshot = await loadCanvasSnapshot(entry.id);
+  if (!rawSnapshot) return null;
+  const parsed = SavedCanvasSnapshotSchema.safeParse(rawSnapshot);
+  if (!parsed.success) {
+    console.warn(`Saved canvas "${entry.id}" failed schema validation; treating as corrupt`, parsed.error);
+    return null;
+  }
+  const snapshot = parsed.data;
   // Identity guard: the blob at this key must be the canvas we asked for. A mismatch means
   // the snapshot store drifted from the index (corruption / interrupted write) — treat as
   // missing so callers fall back to the not-found path rather than loading the wrong canvas.
