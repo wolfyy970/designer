@@ -31,23 +31,23 @@ export function ViewportGate({ children }: { children: React.ReactNode }) {
   if (!narrow) return <>{children}</>;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg px-6 py-10">
+    <main className="fixed inset-0 z-50 flex items-center justify-center bg-bg px-6 py-10">
       <div className="flex w-full max-w-sm flex-col rounded-md border border-border bg-surface-raised p-6 text-left font-sans shadow-sm">
         <span className="shrink-0 font-logo text-lg font-medium leading-none tracking-wide text-fg">
           Designer
         </span>
-        <p className="mt-8 text-2xl font-medium leading-tight text-fg">Desktop only.</p>
+        <h1 className="mt-8 text-2xl font-medium leading-tight text-fg">Desktop only.</h1>
         <p className="mt-4 text-sm leading-relaxed text-fg-secondary">
           The canvas needs a wider screen to show the workspace. Use a viewport at least{' '}
           <span className="tabular-nums text-fg">{VIEWPORT_DESKTOP_MIN_WIDTH_PX}px</span> wide.
         </p>
         <Link
           to="/"
-          className="mt-8 inline-flex w-fit items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast hover:bg-accent-hover"
+          className="mt-8 inline-flex w-fit items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-contrast hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Back to home
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

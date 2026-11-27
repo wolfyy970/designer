@@ -33,7 +33,7 @@ describe('Button', () => {
     const { container } = render(<Button variant="primary">Primary</Button>);
     const btn = container.querySelector('button')!;
     expect(btn.className).toContain('bg-accent');
-    expect(btn.className).toContain('text-white');
+    expect(btn.className).toContain('text-accent-contrast');
   });
 
   it('renders secondary variant with border classes', () => {

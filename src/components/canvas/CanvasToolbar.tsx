@@ -42,6 +42,8 @@ export default function CanvasToolbar() {
 
   return (
     <div
+      role="toolbar"
+      aria-orientation="vertical"
       className="absolute bottom-4 left-4 z-10 flex flex-col gap-1 rounded-lg border border-border bg-bg p-1 shadow-sm"
       aria-label="Canvas toolbar"
     >
@@ -76,10 +78,11 @@ export default function CanvasToolbar() {
           onClick={() => fitViewWithDefaults(fitView)}
         />
         <ToolButton
-          icon={<Map size={16} />}
+          icon={<Map size={16} aria-hidden="true" />}
           label="Toggle minimap"
           onClick={toggleMiniMap}
           active={showMiniMap}
+          toggle
         />
       </div>
 
@@ -93,10 +96,11 @@ export default function CanvasToolbar() {
         </span>
         <div ref={layoutRef}>
           <ToolButton
-            icon={<SlidersHorizontal size={16} />}
+            icon={<SlidersHorizontal size={16} aria-hidden="true" />}
             label="Column spacing"
             onClick={() => setShowLayoutPanel((v) => !v)}
             active={showLayoutPanel}
+            expanded={showLayoutPanel}
           />
           {showLayoutPanel && (
             <div className="absolute bottom-0 left-full ml-2 w-44 rounded-lg border border-border bg-bg p-3 shadow-sm">
@@ -130,10 +134,11 @@ export default function CanvasToolbar() {
           )}
         </div>
         <ToolButton
-          icon={<HelpCircle size={16} />}
+          icon={<HelpCircle size={16} aria-hidden="true" />}
           label="Toggle canvas guide"
           onClick={toggleCanvasGuideOpen}
           active={showCanvasGuide}
+          toggle
         />
       </div>
     </div>
@@ -145,6 +150,8 @@ function ToolButton({
   label,
   onClick,
   active,
+  toggle,
+  expanded,
   className = '',
   showLabel,
   textLabel,
@@ -153,6 +160,8 @@ function ToolButton({
   label: string;
   onClick: () => void;
   active?: boolean;
+  toggle?: boolean;
+  expanded?: boolean;
   className?: string;
   showLabel?: boolean;
   textLabel?: string;
@@ -163,7 +172,9 @@ function ToolButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`flex items-center justify-center rounded p-1.5 transition-colors ${
+      aria-pressed={toggle ? Boolean(active) : undefined}
+      aria-expanded={expanded !== undefined ? expanded : undefined}
+      className={`flex items-center justify-center rounded p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
         active
           ? 'bg-surface-raised text-fg'
           : 'text-fg-secondary hover:bg-surface hover:text-fg-secondary'

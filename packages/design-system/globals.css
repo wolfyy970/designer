@@ -122,6 +122,7 @@
   /* Accent */
   --color-accent: var(--color-accent);
   --color-accent-hover: var(--color-accent-hover);
+  --color-accent-contrast: var(--color-accent-contrast);
   --color-accent-subtle: var(--color-accent-subtle);
   --color-accent-glow: var(--color-accent-glow);
   --color-accent-focus-hairline: var(--color-accent-focus-hairline);

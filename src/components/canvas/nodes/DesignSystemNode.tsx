@@ -174,8 +174,9 @@ function DesignSystemNode({ id, data, selected }: NodeProps<DesignSystemNodeType
         <input
           value={title}
           onChange={(e) => update('title', e.target.value)}
+          aria-label="Design system title"
           placeholder="Design System"
-          className={`${RF_INTERACTIVE} min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 text-xs font-semibold text-fg placeholder:text-fg-faint outline-none hover:border-border focus:border-accent`}
+          className={`${RF_INTERACTIVE} min-h-6 min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-xs font-semibold text-fg placeholder:text-fg-faint outline-none hover:border-border focus:border-accent`}
         />
       </NodeHeader>
 
@@ -210,6 +211,7 @@ function DesignSystemNode({ id, data, selected }: NodeProps<DesignSystemNodeType
               value={content}
               onFocus={switchToCustom}
               onChange={(e) => updateCustomContent(e.target.value)}
+              aria-label="Custom design system notes"
               placeholder="Paste tokens, component guidance, patterns, brand notes, or visual-system references..."
               rows={4}
               className={`${RF_INTERACTIVE} w-full resize-none rounded border border-border px-2.5 py-2 text-xs text-fg-secondary placeholder:text-fg-faint outline-none input-focus`}
@@ -235,6 +237,7 @@ function DesignSystemNode({ id, data, selected }: NodeProps<DesignSystemNodeType
                         <textarea
                           value={img.description}
                           onChange={(e) => updateImageDescription(img.id, e.target.value)}
+                          aria-label={`Description for ${img.filename}`}
                           placeholder="Describe what this image shows..."
                           rows={2}
                           className="w-full resize-none rounded border border-border bg-bg px-2 py-1 text-nano text-fg-secondary placeholder-fg-muted input-focus"

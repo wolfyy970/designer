@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { DialogViewport } from './DialogViewport';
 
@@ -31,13 +31,23 @@ export default function Modal({
   zIndexClass = 'z-50',
   maxHeightClass = 'max-h-[var(--max-height-modal)]',
 }: ModalProps) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panelRef.current?.focus();
+
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('keydown', handleEsc);
+      previouslyFocused?.focus();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -45,15 +55,24 @@ export default function Modal({
   return (
     <DialogViewport zIndexClass={zIndexClass} onBackdropClick={onClose}>
       <div
-        className={`relative z-10 mx-4 flex ${maxHeightClass} w-full min-h-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-raised shadow-2xl ${SIZE_CLASSES[size]}`}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`relative z-10 mx-4 flex ${maxHeightClass} w-full min-h-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface-raised shadow-2xl outline-none ${SIZE_CLASSES[size]}`}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface-raised px-5 py-3">
-          <h2 className="text-base font-semibold text-fg">{title}</h2>
+          <h2 id={titleId} className="text-base font-semibold text-fg">
+            {title}
+          </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded p-1 text-fg-muted hover:bg-surface-raised hover:text-fg-secondary"
+            aria-label={`Close ${title}`}
+            className="inline-flex size-7 items-center justify-center rounded text-fg-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>

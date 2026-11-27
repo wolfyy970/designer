@@ -293,7 +293,8 @@ function CanvasInner() {
     <div className="flex h-screen w-screen flex-col">
       <CanvasHeader />
       <OpenRouterBudgetBanner />
-      <div className="flex min-h-0 min-w-0 flex-1">
+      <main className="flex min-h-0 min-w-0 flex-1">
+        <h1 className="sr-only">Designer canvas</h1>
         <div className="relative min-h-0 min-w-0 flex-1">
           <div
             ref={canvasZoomRootRef}
@@ -355,7 +356,7 @@ function CanvasInner() {
             onPointerEnter={markPointerOutsideCanvas}
           />
         </div>
-      </div>
+      </main>
     </div>
   );
 }

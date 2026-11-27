@@ -13,6 +13,7 @@
   --color-accent-800: #1b2a3f;
   --color-accent-900: #131d2b;
   --color-accent-950: #0d1420;
+  --color-accent-contrast: #ffffff;
   --color-bg: #f4efe6;
   --color-surface: #fbf8ef;
   --color-surface-raised: #ffffff;
@@ -20,16 +21,16 @@
   --color-border-subtle: #e3dccb;
   --color-fg: #1a1915;
   --color-fg-secondary: #4a4a42;
-  --color-fg-muted: #6e6b62;
-  --color-fg-faint: #8a877e;
-  --color-error: #b8453e;
+  --color-fg-muted: #59564e;
+  --color-fg-faint: #6b685f;
+  --color-error: #a63831;
   --color-error-subtle: #f7e4e1;
   --color-error-surface-hover: #f2d3ce;
-  --color-warning: #b58a3a;
+  --color-warning: #825a10;
   --color-warning-subtle: #f4e9cf;
-  --color-success: #5e8472;
+  --color-success: #31624b;
   --color-success-subtle: #d8e4dc;
-  --color-info: #3d6e8a;
+  --color-info: #33627e;
   --color-info-subtle: #dfe8ef;
   /* font */
   --font-sans: 'Inter Tight Variable', 'Inter Tight', system-ui, -apple-system, sans-serif;
@@ -82,6 +83,7 @@
   --color-accent-800: #cce2f2;
   --color-accent-900: #e0eff9;
   --color-accent-950: #f0f7fc;
+  --color-accent-contrast: #0f1114;
   --color-bg: #0f1114;
   --color-surface: #1a1d22;
   --color-surface-raised: #262a31;
@@ -89,8 +91,8 @@
   --color-border-subtle: #262a31;
   --color-fg: #eaecef;
   --color-fg-secondary: #c0c3c8;
-  --color-fg-muted: #a5a6a1;
-  --color-fg-faint: #82847f;
+  --color-fg-muted: #adb0ab;
+  --color-fg-faint: #91948f;
   --color-error: #e07971;
   --color-error-subtle: #3a1818;
   --color-error-surface-hover: #4d1f1f;

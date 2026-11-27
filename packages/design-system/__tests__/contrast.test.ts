@@ -63,12 +63,25 @@ const PAIRS: Pair[] = [
   { fg: ['fg', 'secondary'], bg: ['surface', 'raised'], minRatio: 4.5, role: 'secondary on raised card' },
   { fg: ['fg', 'muted'], bg: ['bg', 'base'], minRatio: 4.5, role: 'muted on canvas (body)' },
   { fg: ['fg', 'muted'], bg: ['surface', 'raised'], minRatio: 4.5, role: 'muted on raised card (body)' },
-  // `fg-faint` is intentionally scoped to large / UI decorative text — 3:1 only.
-  { fg: ['fg', 'faint'], bg: ['bg', 'base'], minRatio: 3.0, role: 'faint on canvas (large/UI)' },
-  { fg: ['fg', 'faint'], bg: ['surface', 'raised'], minRatio: 3.0, role: 'faint on raised card (large/UI)' },
+  // `fg-faint` is used on micro/nano labels and footers — enforce AA normal text (4.5:1).
+  { fg: ['fg', 'faint'], bg: ['bg', 'base'], minRatio: 4.5, role: 'faint on canvas' },
+  { fg: ['fg', 'faint'], bg: ['surface', 'base'], minRatio: 4.5, role: 'faint on paper' },
+  { fg: ['fg', 'faint'], bg: ['surface', 'raised'], minRatio: 4.5, role: 'faint on raised card' },
   // Accent as interactive text should read as a link/button label.
-  { fg: ['accent', '500'], bg: ['bg', 'base'], minRatio: 3.0, role: 'accent on canvas (UI)' },
-  { fg: ['accent', '500'], bg: ['surface', 'raised'], minRatio: 3.0, role: 'accent on raised card (UI)' },
+  { fg: ['accent', '500'], bg: ['bg', 'base'], minRatio: 4.5, role: 'accent on canvas' },
+  { fg: ['accent', '500'], bg: ['surface', 'raised'], minRatio: 4.5, role: 'accent on raised card' },
+  // Primary CTA label on accent fills (both resting and hover).
+  { fg: ['accent', 'contrast'], bg: ['accent', '500'], minRatio: 4.5, role: 'accent-contrast on accent (CTA)' },
+  { fg: ['accent', 'contrast'], bg: ['accent', '600'], minRatio: 4.5, role: 'accent-contrast on accent-hover (CTA)' },
+  // Semantic status foregrounds on canvas and subtle badge/banner fills.
+  { fg: ['error', 'base'], bg: ['bg', 'base'], minRatio: 4.5, role: 'error on canvas' },
+  { fg: ['error', 'base'], bg: ['error', 'subtle'], minRatio: 4.5, role: 'error on error-subtle' },
+  { fg: ['warning', 'base'], bg: ['bg', 'base'], minRatio: 4.5, role: 'warning on canvas' },
+  { fg: ['warning', 'base'], bg: ['warning', 'subtle'], minRatio: 4.5, role: 'warning on warning-subtle' },
+  { fg: ['success', 'base'], bg: ['bg', 'base'], minRatio: 4.5, role: 'success on canvas' },
+  { fg: ['success', 'base'], bg: ['success', 'subtle'], minRatio: 4.5, role: 'success on success-subtle' },
+  { fg: ['info', 'base'], bg: ['bg', 'base'], minRatio: 4.5, role: 'info on canvas' },
+  { fg: ['info', 'base'], bg: ['info', 'subtle'], minRatio: 4.5, role: 'info on info-subtle' },
 ];
 
 function hexAt(pair: [string, string], theme: Theme): string {

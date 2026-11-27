@@ -225,6 +225,7 @@ function HypothesisNode({ id: nodeId, data, selected }: NodeProps<HypothesisNode
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === 'Escape') setEditingName(false);
               }}
+              aria-label="Hypothesis name"
               className={`${RF_INTERACTIVE} min-w-0 flex-1 rounded border border-accent bg-transparent px-1 text-xs font-semibold text-fg outline-none`}
             />
             <button
@@ -253,11 +254,13 @@ function HypothesisNode({ id: nodeId, data, selected }: NodeProps<HypothesisNode
               {strategy.name || 'Untitled'}
             </span>
             <button
+              type="button"
               onClick={() => setEditingName(true)}
               className="nodrag shrink-0 rounded p-0.5 text-fg-faint transition-colors hover:text-fg-muted"
               title="Rename"
+              aria-label="Rename hypothesis"
             >
-              <Pencil size={10} />
+              <Pencil size={10} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -292,7 +295,8 @@ function HypothesisNode({ id: nodeId, data, selected }: NodeProps<HypothesisNode
               role="tab"
               aria-selected={editorTab === id}
               onPointerDown={() => setEditorTab(id)}
-              className={`${RF_INTERACTIVE} min-w-0 flex-1 rounded px-2 py-1 text-center text-nano font-medium transition-colors ${
+              onClick={() => setEditorTab(id)}
+              className={`${RF_INTERACTIVE} min-w-0 flex-1 rounded px-2 py-1 text-center text-nano font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
                 editorTab === id
                   ? 'bg-fg text-bg shadow-sm'
                   : 'text-fg-muted hover:text-fg-secondary'
@@ -307,6 +311,7 @@ function HypothesisNode({ id: nodeId, data, selected }: NodeProps<HypothesisNode
             <textarea
               value={strategy.hypothesis}
               onChange={(e) => update('hypothesis', e.target.value)}
+              aria-label="Hypothesis"
               rows={8}
               placeholder="What you're exploring or validating with this hypothesis…"
               className={`${RF_INTERACTIVE} min-h-[var(--min-height-hypothesis-textarea)] w-full resize-y rounded border border-border px-2.5 py-2 text-micro leading-relaxed text-fg-secondary placeholder:text-fg-faint input-focus`}
@@ -316,6 +321,7 @@ function HypothesisNode({ id: nodeId, data, selected }: NodeProps<HypothesisNode
             <textarea
               value={strategy.rationale}
               onChange={(e) => update('rationale', e.target.value)}
+              aria-label="Hypothesis rationale"
               rows={8}
               placeholder="Rationale, tradeoffs, and why this hypothesis is worth testing..."
               className={`${RF_INTERACTIVE} min-h-[var(--min-height-hypothesis-textarea)] w-full resize-y rounded border border-border px-2.5 py-2 text-micro leading-relaxed text-fg-secondary placeholder:text-fg-faint input-focus`}
@@ -325,6 +331,7 @@ function HypothesisNode({ id: nodeId, data, selected }: NodeProps<HypothesisNode
             <textarea
               value={strategy.measurements}
               onChange={(e) => update('measurements', e.target.value)}
+              aria-label="Hypothesis measurements"
               rows={8}
               placeholder="Signals, metrics, or evaluation criteria..."
               className={`${RF_INTERACTIVE} min-h-[var(--min-height-hypothesis-textarea)] w-full resize-y rounded border border-border px-2.5 py-2 text-micro leading-relaxed text-fg-secondary placeholder:text-fg-faint input-focus`}

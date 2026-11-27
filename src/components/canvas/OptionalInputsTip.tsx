@@ -26,7 +26,7 @@ function StepIndicator({ step }: { step: CanvasGuideStep }) {
     return (
       <span
         aria-hidden="true"
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-accent text-nano font-mono font-medium text-white"
+        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-accent text-nano font-mono font-medium text-accent-contrast"
       >
         {step.number}
       </span>
@@ -120,7 +120,7 @@ export default function OptionalInputsTip() {
         <button
           type="button"
           onClick={() => setCanvasGuideOpen(false)}
-          className={`${RF_INTERACTIVE} shrink-0 rounded p-1 text-fg-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
+          className={`${RF_INTERACTIVE} inline-flex size-6 shrink-0 items-center justify-center rounded text-fg-muted transition-colors hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
           aria-label="Dismiss canvas guide"
           title="Hide guide (reopen from toolbar ?)"
         >
@@ -139,7 +139,7 @@ export default function OptionalInputsTip() {
           aria-expanded={detailsOpen}
           aria-controls={detailsId}
           onClick={() => setDetailsOpen((open) => !open)}
-          className={`${RF_INTERACTIVE} inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-mono text-nano text-accent transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
+          className={`${RF_INTERACTIVE} inline-flex min-h-6 shrink-0 cursor-pointer items-center gap-1 rounded px-2 py-1 font-mono text-nano text-accent transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
         >
           <span>Required vs optional</span>
           {detailsOpen ? (

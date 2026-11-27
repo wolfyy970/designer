@@ -157,6 +157,7 @@ function InputNode({ id, type, selected }: NodeProps<InputNodeFlowType>) {
           <textarea
             value={content}
             onChange={(e) => updateSection(sectionId, e.target.value)}
+            aria-label={meta.title}
             placeholder={
               isDesignBrief
                 ? 'What do you want to design? e.g. "Redesign the checkout flow for mobile users"'

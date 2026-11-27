@@ -24,7 +24,7 @@ export function DsHelpTooltip({
     <span className="nodrag nowheel group/dstip relative inline-flex shrink-0 align-middle">
       <button
         type="button"
-        className="rounded p-0.5 text-fg-muted transition-colors hover:text-fg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+        className="inline-flex size-6 items-center justify-center rounded text-fg-muted transition-colors hover:text-fg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
         aria-describedby={tipId}
         aria-label={ariaLabel}
       >

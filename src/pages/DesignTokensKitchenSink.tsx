@@ -283,18 +283,18 @@ export function DesignTokensKitchenSinkContent({ embedded = false }: { embedded?
               <span className="min-w-[var(--width-kitchen-sink-label)] text-nano font-medium text-fg-muted">Accent solid</span>
               <button
                 type="button"
-                className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
+                className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-contrast hover:bg-accent-hover"
               >
                 Export
               </button>
               <button
                 type="button"
                 disabled
-                className="cursor-not-allowed rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white opacity-50"
+                className="cursor-not-allowed rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-contrast opacity-50"
               >
                 Disabled
               </button>
-              <code className="text-pico text-fg-muted">bg-accent text-white</code>
+              <code className="text-pico text-fg-muted">bg-accent text-accent-contrast</code>
             </div>
             <div className="flex flex-wrap items-center gap-3 border-b border-border-subtle pb-3">
               <span className="min-w-[var(--width-kitchen-sink-label)] text-nano font-medium text-fg-muted">Primary muted</span>

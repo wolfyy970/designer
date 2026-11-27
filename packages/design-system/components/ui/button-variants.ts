@@ -10,7 +10,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'rounded-md border border-transparent bg-accent text-white hover:bg-accent-hover disabled:border-border-subtle disabled:bg-surface disabled:text-fg-faint disabled:hover:bg-surface',
+          'rounded-md border border-transparent bg-accent text-accent-contrast hover:bg-accent-hover disabled:border-border-subtle disabled:bg-surface disabled:text-fg-faint disabled:hover:bg-surface',
         secondary:
           'rounded-md border border-border bg-surface-raised text-fg-secondary hover:border-accent disabled:border-border-subtle disabled:bg-transparent disabled:text-fg-faint disabled:hover:border-border-subtle disabled:hover:bg-transparent',
         destructive:

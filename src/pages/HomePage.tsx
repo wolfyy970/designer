@@ -283,11 +283,11 @@ export default function HomePage() {
           <Button
             type="button"
             variant="ghost"
-            size="iconSm"
+            size="icon"
             aria-label="Close full-size screenshot"
             onClick={closeLightbox}
           >
-            <X size={15} aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </Button>
         </div>
         <div className="overflow-auto p-3 sm:p-4">
