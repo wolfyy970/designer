@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpenRouterBudgetStatusResponse } from "../../api/response-schemas";
@@ -31,6 +31,8 @@ vi.mock("../../hooks/useOpenRouterBudgetStatus", () => ({
 describe("HomePage", () => {
   afterEach(() => {
     cleanup();
+    document.documentElement.classList.remove("dark");
+    localStorage.clear();
     mocks.budgetStatus = {
       data: {
         status: "available",
@@ -41,37 +43,77 @@ describe("HomePage", () => {
     };
   });
 
-  it("renders the public Designer introduction", () => {
+  it("renders the Designer introduction, value points, release stamp, and canvas links", () => {
     render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "Designer" })).not.toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Designer" }),
+    ).not.toBeNull();
     expect(
       screen.getByLabelText(`Designer release ${appReleaseLabel()}`),
     ).not.toBeNull();
     expect(screen.getByText(appReleaseLabel())).not.toBeNull();
-    expect(screen.queryByText("“Design is how it works.”")).toBeNull();
-    expect(screen.queryByRole("link", { name: /watch/i })).toBeNull();
     expect(
-      screen.getByText(
-        "Agentic UX harness for the exploration of solution hypotheses.",
-      ),
+      screen.getByText(/Coding agents stop at plausible UI\./i),
     ).not.toBeNull();
-    expect(screen.getByText(/Expect bugs and rough edges/i)).not.toBeNull();
-    expect(screen.getByText(/work may be lost/i)).not.toBeNull();
-    expect(screen.getByText("Desktop only")).not.toBeNull();
-    expect(screen.queryByText("Ready")).toBeNull();
     expect(
-      screen
-        .getAllByRole("link", { name: /open canvas/i })[0]
-        ?.getAttribute("href"),
-    ).toBe("/canvas");
+      screen.getByText(/Designer works through a UX process first\./i),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Place divergent bets" }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Test ideas while they're cheap" }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Keep every direction in view" }),
+    ).not.toBeNull();
+    expect(screen.getByText(/Expect rough edges/i)).not.toBeNull();
+    expect(screen.getByText(/may be lost/i)).not.toBeNull();
+    expect(screen.getByText(/Desktop only/i)).not.toBeNull();
+
+    const canvasLinks = screen.getAllByRole("link", { name: /open canvas/i });
+    expect(canvasLinks.length).toBeGreaterThanOrEqual(1);
+    for (const link of canvasLinks) {
+      expect(link.getAttribute("href")).toBe("/canvas");
+    }
   });
 
-  it("links to both experiment write-ups, opening them safely in a new tab", () => {
+  it("shows the real June 4 canvas run screenshot and opens the lightbox", () => {
+    const showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    const close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    });
+    HTMLDialogElement.prototype.showModal = showModal;
+    HTMLDialogElement.prototype.close = close;
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+
+    const img = screen.getByAltText(/June 4, 2026 run/i);
+    expect(img.getAttribute("fetchpriority")).toBe("high");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Inspect full-size canvas screenshot/i }),
+    );
+    expect(showModal).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Close full-size screenshot/i }),
+    );
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("links to both Substack write-ups safely in a new tab", () => {
     render(
       <MemoryRouter>
         <HomePage />
@@ -82,8 +124,8 @@ describe("HomePage", () => {
       screen.getByRole("heading", { name: "Experiment write-ups" }),
     ).not.toBeNull();
 
-    const partOne = screen.getByRole("link", { name: /Part 1/ });
-    const partTwo = screen.getByRole("link", { name: /Part 2/ });
+    const partOne = screen.getByRole("link", { name: /Part 1/i });
+    const partTwo = screen.getByRole("link", { name: /Part 2/i });
 
     expect(partOne.getAttribute("href")).toBe(
       "https://kcwolfy.substack.com/p/the-designer-experiment-part-1?r=mxsut",
@@ -92,7 +134,6 @@ describe("HomePage", () => {
       "https://kcwolfy.substack.com/p/the-designer-experiment-part-two?r=mxsut",
     );
 
-    // External links must not hand the opener to the destination.
     for (const link of [partOne, partTwo]) {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
@@ -100,37 +141,39 @@ describe("HomePage", () => {
     }
   });
 
-  it("states plainly when the experiment was run", () => {
-    // The work is from a fixed window. Left undated it reads as a current
-    // claim, which is exactly the misreading this guards against.
+  it("states plainly when the experiment ran without repeating a separate scope block", () => {
     render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/Run in June 2026/i)).not.toBeNull();
-    expect(screen.getAllByText(/June 2026/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/June 2026 experiment/i)).not.toBeNull();
+    expect(
+      screen.getByText(/Built in June 2026 to test the UX engine/i),
+    ).not.toBeNull();
   });
 
-  it("says up front that the UI was not the point of the experiment", () => {
-    // The experiment tests whether part of the UX *process* can be embodied
-    // agentically. Without a note saying the app's own UI was not where the
-    // effort went, a visitor reasonably judges the prototype on its polish and
-    // reads the rough edges as the deliverable.
+  it("toggles between dark and light theme", async () => {
+    document.documentElement.classList.add("dark");
     render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>,
     );
 
-    const note = screen.getByRole("region", { name: "Note" });
-    expect(note.textContent).toContain("This is an experiment");
-    expect(note.textContent).toContain("the interface is not what it set out to prove");
-    expect(note.textContent).toMatch(/UX process/i);
-    expect(note.textContent).toMatch(/embodied agentically/i);
-    // The framing is "this was the priority instead", not "excuse the mess".
-    expect(note.textContent).toContain("That is where the effort went");
+    const toggle = screen.getByRole("button", {
+      name: /Switch to light mode/i,
+    });
+    fireEvent.click(toggle);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(localStorage.getItem("theme")).toBe("light");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Switch to dark mode/i }),
+    );
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem("theme")).toBe("dark");
   });
 
   it("shows OpenRouter daily credit exhaustion without exposing remaining budget", () => {
@@ -151,10 +194,7 @@ describe("HomePage", () => {
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByText(/Out of credits/)
-        .textContent,
-    ).toContain("UTC");
+    expect(screen.getByText(/Out of credits/).textContent).toContain("UTC");
     expect(screen.queryByText("0")).toBeNull();
   });
 

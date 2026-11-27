@@ -1,0 +1,136 @@
+/* Home page atmosphere, layout helpers, and reduced-motion-safe choreography.
+ * Every color derives from semantic design-system tokens so light and dark
+ * themes stay aligned without hard-coded hex values.
+ */
+
+.home-canvas-backdrop {
+  position: relative;
+  isolation: isolate;
+}
+
+.home-canvas-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      ellipse 70% 42% at 50% 0%,
+      color-mix(in srgb, var(--color-accent) 11%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--color-border) 50%, transparent) 1px,
+      transparent 0
+    );
+  background-size:
+    100% 100%,
+    24px 24px;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
+}
+
+/* Subgrid-backed essay cards: titles, blurbs, and footer rows align across
+ * side-by-side columns on wider viewports, with explicit row tracks as fallback.
+ */
+.home-writeup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .home-writeup-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 1.25rem;
+    row-gap: 0.75rem;
+  }
+}
+
+.home-writeup-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .home-writeup-card {
+    grid-row: span 4;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: subgrid;
+  }
+}
+
+/* Fluid Fraunces display scale: max (5.5rem) <= 2.5x min (3.25rem) so
+ * 200% browser zoom scales reliably (WCAG 1.4.4).
+ */
+.home-wordmark {
+  font-size: clamp(3.25rem, 2rem + 4vw, 5.5rem);
+  line-height: 0.94;
+  letter-spacing: -0.025em;
+}
+
+.home-thesis {
+  font-size: clamp(1.375rem, 1.05rem + 1vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* Native <dialog> lightbox for inspecting the real canvas run at full size */
+.home-lightbox {
+  max-inline-size: min(94vw, 1520px);
+  max-block-size: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  color: var(--color-fg);
+  overflow: hidden;
+}
+
+.home-lightbox::backdrop {
+  background-color: var(--color-overlay-heavy);
+}
+
+/* Compositor-only entrance motion, strictly opt-in under no-preference so
+ * reduced-motion users immediately see the final static layout.
+ */
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: home-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.home-reveal-delay-1 {
+  @media (prefers-reduced-motion: no-preference) {
+    animation-delay: 80ms;
+  }
+}
+
+.home-arrow-shift {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease;
+  }
+}
+
+.group:hover .home-arrow-shift,
+.group:focus-visible .home-arrow-shift {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate(2px, -2px);
+  }
+}
