@@ -59,29 +59,12 @@ export default function HomePage() {
   return (
     <div className="home-canvas-backdrop min-h-dvh bg-bg text-fg">
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-6 sm:px-10 lg:px-16">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle py-5">
+        <header className="flex items-center justify-between gap-4 border-b border-border-subtle py-5">
           <span className="font-logo text-lg font-medium tracking-tight text-fg">
             Designer
           </span>
 
-          <nav
-            aria-label="Primary"
-            className="flex flex-wrap items-center gap-2 sm:gap-3"
-          >
-            <a
-              href="#write-ups"
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-fg-secondary transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              Read the write-ups
-            </a>
-            <ThemeToggle className="rounded-md border border-border-subtle bg-surface-raised hover:border-border focus-visible:ring-offset-bg" />
-            <Button asChild size="sm" className="focus-visible:ring-offset-bg">
-              <Link to="/canvas">
-                Open canvas
-                <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-            </Button>
-          </nav>
+          <ThemeToggle className="rounded-md border border-border-subtle bg-surface-raised hover:border-border focus-visible:ring-offset-bg" />
         </header>
 
         <main className="flex-1">
@@ -115,7 +98,7 @@ export default function HomePage() {
                 className="min-h-10 px-5 focus-visible:ring-offset-bg"
               >
                 <Link to="/canvas">
-                  Open canvas
+                  Try Designer
                   <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </Button>

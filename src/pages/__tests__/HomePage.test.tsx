@@ -76,11 +76,10 @@ describe("HomePage", () => {
     expect(screen.getByText(/may be lost/i)).not.toBeNull();
     expect(screen.getByText(/Desktop only/i)).not.toBeNull();
 
-    const canvasLinks = screen.getAllByRole("link", { name: /open canvas/i });
-    expect(canvasLinks.length).toBeGreaterThanOrEqual(1);
-    for (const link of canvasLinks) {
-      expect(link.getAttribute("href")).toBe("/canvas");
-    }
+    const canvasLinks = screen.getAllByRole("link", { name: /try designer/i });
+    expect(canvasLinks).toHaveLength(1);
+    expect(canvasLinks[0]?.getAttribute("href")).toBe("/canvas");
+    expect(screen.getAllByRole("link", { name: /read the write-ups/i })).toHaveLength(1);
   });
 
   it("shows the real June 4 canvas run screenshot and opens the lightbox", () => {
